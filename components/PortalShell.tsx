@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Leaf, LogOut, Radio, User, AlertCircle, RefreshCw } from 'lucide-react'
-import { getCurrentUser, logout, getPortalRoute, type Role, type AuthUser } from '@/lib/auth'
+import { getCurrentUser, logout, login, getPortalRoute, DEMO_CREDENTIALS, type Role, type AuthUser } from '@/lib/auth'
 
 interface PortalShellProps {
   role: Role
@@ -79,6 +79,13 @@ export function PortalShell({
     setUser(currentUser)
     setAuthChecked(true)
   }, [role, router])
+
+  const switchPortal = (target: Role) => {
+    if (target === role) return
+    const creds = DEMO_CREDENTIALS[target]
+    const res = login(target, creds.password)
+    if (res.success) router.push(getPortalRoute(target))
+  }
 
   const handleLogout = () => {
     logout()
@@ -194,6 +201,22 @@ export function PortalShell({
             <span className="font-semibold text-[#153b35] max-w-[120px] truncate">
               {user?.name}
             </span>
+          </div>
+
+          {/* Portal switcher (demo): jump between Farmer / Admin / Nerd in one click */}
+          <div className="flex items-center rounded-full border border-[#d8e2d7] bg-[#f4f7f2] p-0.5 text-[11px] font-bold">
+            {(['farmer', 'admin', 'nerd'] as Role[]).map((r) => (
+              <button
+                key={r}
+                onClick={() => switchPortal(r)}
+                className={`rounded-full px-2.5 py-1 capitalize transition-colors ${
+                  r === role ? 'bg-[#153b35] text-white' : 'text-[#5d7266] hover:bg-white'
+                }`}
+                title={`Open the ${r} portal`}
+              >
+                {r}
+              </button>
+            ))}
           </div>
 
           {/* Logout Button */}

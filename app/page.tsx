@@ -21,10 +21,16 @@ import {
   Zap,
   User,
 } from 'lucide-react'
-import { getCurrentUser, getPortalRoute, type AuthUser } from '@/lib/auth'
+import { getCurrentUser, getPortalRoute, login, DEMO_CREDENTIALS, type AuthUser, type Role } from '@/lib/auth'
 
 export default function LandingPage() {
   const router = useRouter()
+
+  // One click into a portal (demo accounts), so Farmer / Admin / Nerd are each directly reachable
+  const enterPortal = (role: Role) => {
+    const res = login(role, DEMO_CREDENTIALS[role].password)
+    router.push(res.success ? getPortalRoute(role) : '/login')
+  }
   const [menuOpen, setMenuOpen] = useState(false)
   const [user, setUser] = useState<AuthUser | null>(null)
 
@@ -234,24 +240,27 @@ export default function LandingPage() {
             Farmer, Admin, and Nerd portals connect to the same real-time FastAPI telemetry backend with dedicated responsibilities.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
-              href="/login"
+            <button
+              type="button"
+              onClick={() => enterPortal('farmer')}
               className="rounded-full bg-[#193c36] px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#122e29] transition-colors"
             >
               Farmer Portal →
-            </Link>
-            <Link
-              href="/login"
+            </button>
+            <button
+              type="button"
+              onClick={() => enterPortal('admin')}
               className="rounded-full border border-[#193c36]/40 px-6 py-3.5 text-sm font-bold text-[#193c36] hover:bg-white/30 transition-colors"
             >
               Admin Operations →
-            </Link>
-            <Link
-              href="/login"
+            </button>
+            <button
+              type="button"
+              onClick={() => enterPortal('nerd')}
               className="rounded-full border border-[#193c36]/40 px-6 py-3.5 text-sm font-bold text-[#193c36] hover:bg-white/30 transition-colors"
             >
               Nerd Console →
-            </Link>
+            </button>
           </div>
         </div>
       </section>
