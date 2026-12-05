@@ -246,7 +246,7 @@ export function PortalShell({
               API Gateway
             </p>
             <p className="mt-1 font-mono text-[10px] truncate text-[#788d81]">
-              10.138.215.133:8000
+              localhost:8000
             </p>
             <p className="mt-1 text-[10px]">
               {isLive ? '✓ Operational' : '✗ Offline / Retrying'}
@@ -285,7 +285,7 @@ export function PortalShell({
                 <div>
                   <p className="font-bold text-sm">Backend unavailable</p>
                   <p className="text-xs text-[#8c4f3a]">
-                    Cannot connect to FastAPI at http://10.138.215.133:8000. Ensure the backend server is running.
+                    Cannot connect to FastAPI at http://localhost:8000. Ensure the backend server is running.
                   </p>
                 </div>
               </div>

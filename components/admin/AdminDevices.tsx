@@ -14,7 +14,7 @@ export function AdminDevices({ isLive, lastUpdated }: AdminDevicesProps) {
       id: 'dev-001',
       name: 'ESP32-001',
       assignedPond: 'Pond 01 (Kakinada)',
-      ip: '10.138.215.133',
+      ip: 'localhost',
       firmware: 'v1.0.4',
       status: isLive ? 'ONLINE' : 'OFFLINE',
       isLive: true,
@@ -110,7 +110,7 @@ export function AdminDevices({ isLive, lastUpdated }: AdminDevicesProps) {
 
             <div className="mt-4 pt-3 border-t border-[#edf1eb] flex justify-between text-[11px] text-[#8a9d90]">
               <span>Last Heartbeat: {dev.lastSeen}</span>
-              <span>FastAPI Gateway: {dev.isLive ? 'http://10.138.215.133:8000' : 'Pending'}</span>
+              <span>FastAPI Gateway: {dev.isLive ? 'http://localhost:8000' : 'Pending'}</span>
             </div>
           </div>
         ))}

@@ -1,5 +1,8 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
+import { useSharedTelemetry } from '@/lib/TelemetryContext'
+import { ThresholdEditor } from '@/components/ThresholdEditor'
 import React, { useState } from 'react'
 import { Globe, User, Bell, Shield, Check, Info } from 'lucide-react'
 
@@ -9,6 +12,8 @@ interface FarmerSettingsProps {
 }
 
 export function FarmerSettings({ language, onLanguageChange }: FarmerSettingsProps) {
+  const { data: liveData } = useSharedTelemetry()
+  const { doLoT } = doThresholds(liveData)
   const isTe = language === 'తెలుగు'
   const [smsAlerts, setSmsAlerts] = useState(true)
   const [whatsappAlerts, setWhatsappAlerts] = useState(true)
@@ -22,6 +27,7 @@ export function FarmerSettings({ language, onLanguageChange }: FarmerSettingsPro
 
   return (
     <div className="space-y-6 max-w-4xl">
+      <ThresholdEditor language={language} />
       <div>
         <h2 className="text-2xl font-bold text-[#153b35]">
           {isTe ? 'రైతు సెట్టింగ్‌లు' : 'Farmer Settings'}
@@ -104,7 +110,7 @@ export function FarmerSettings({ language, onLanguageChange }: FarmerSettingsPro
                 {isTe ? 'వాట్సాప్ అలర్ట్‌లు' : 'WhatsApp Instant Alerts'}
               </p>
               <p className="text-xs text-[#788d81]">
-                {isTe ? 'ఆక్సిజన్ 5.0 mg/L కంటే తగ్గితే సందేశం పంపుతుంది' : 'Send emergency alerts when predicted DO falls below 5.0 mg/L'}
+                {isTe ? `ఆక్సిజన్ ${doLoT} mg/L కంటే తగ్గితే సందేశం పంపుతుంది` : `Send emergency alerts when predicted DO falls below ${doLoT} mg/L`}
               </p>
             </div>
             <input

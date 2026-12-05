@@ -1,5 +1,6 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
 import React from 'react'
 import { Layers, Plus, CheckCircle2, AlertTriangle, Power, Thermometer, Droplets, Waves } from 'lucide-react'
 import type { SystemData } from '@/lib/api'
@@ -10,8 +11,9 @@ interface AdminPondsProps {
 }
 
 export function AdminPonds({ data, isLive }: AdminPondsProps) {
+  const { doHi, doLoT, doHiT } = doThresholds(data)
   const doVal = data?.dissolved_oxygen ?? 0
-  const isHealthy = doVal >= 6.0
+  const isHealthy = doVal >= doHi
 
   return (
     <div className="space-y-6">
@@ -58,7 +60,7 @@ export function AdminPonds({ data, isLive }: AdminPondsProps) {
                   : 'bg-[#fff0e5] text-[#b55835]'
               }`}
             >
-              {!isLive ? 'Offline' : isHealthy ? 'Healthy (>6.0 mg/L)' : 'Low DO (<5.0 mg/L)'}
+              {!isLive ? 'Offline' : isHealthy ? `Healthy (>${doHiT} mg/L)` : `Low DO (<${doLoT} mg/L)`}
             </span>
             <span className="rounded-full bg-[#153b35] px-3 py-1 text-xs font-bold text-white">
               {data ? `${data.mode} MODE` : '--'}
@@ -83,7 +85,7 @@ export function AdminPonds({ data, isLive }: AdminPondsProps) {
               Turbidity Sensor
             </span>
             <p className="mt-1 text-xl font-bold text-[#153b35]">
-              {data ? data.turbidity.toFixed(2) : '--'} V
+              {data ? data.turbidity.toFixed(1) : '--'} NTU
             </p>
           </div>
 

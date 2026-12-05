@@ -1,5 +1,7 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
+import { useSharedTelemetry } from '@/lib/TelemetryContext'
 import React from 'react'
 import {
   Sliders,
@@ -31,6 +33,8 @@ export function MockDOSimulator({
   onUpdateMode,
   language = 'EN',
 }: MockDOSimulatorProps) {
+  const { data: liveData } = useSharedTelemetry()
+  const { doLo, doHi, doLoT, doHiT } = doThresholds(liveData)
   const isTe = language === 'తెలుగు'
 
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,21 +51,21 @@ export function MockDOSimulator({
   }
 
   // Threshold evaluations
-  const isLow = mockDoValue < 5.0
-  const isHysteresis = mockDoValue >= 5.0 && mockDoValue <= 6.0
-  const isOptimal = mockDoValue > 6.0
+  const isLow = mockDoValue < doLo
+  const isHysteresis = mockDoValue >= doLo && mockDoValue <= doHi
+  const isOptimal = mockDoValue > doHi
 
   const activeZoneText = isLow
     ? isTe
-      ? 'తక్కువ ఆక్సిజన్ (< 5.0 mg/L) → ఆటో ఎరేటర్ ఆన్ అవుతుంది'
-      : 'Low Oxygen (< 5.0 mg/L) → AUTO logic commands Aerator ON'
+      ? `తక్కువ ఆక్సిజన్ (< ${doLoT} mg/L) → ఆటో ఎరేటర్ ఆన్ అవుతుంది`
+      : `Low Oxygen (< ${doLoT} mg/L) → AUTO logic commands Aerator ON`
     : isHysteresis
     ? isTe
-      ? `హిస్టెరిసిస్ బఫర్ (5.0–6.0 mg/L) → మునుపటి స్థితిని నిలుపుకుంటుంది (${aeratorState})`
-      : `Hysteresis Buffer (5.0–6.0 mg/L) → Preserves previous relay state (${aeratorState})`
+      ? `హిస్టెరిసిస్ బఫర్ (${doLoT}–${doHiT} mg/L) → మునుపటి స్థితిని నిలుపుకుంటుంది (${aeratorState})`
+      : `Hysteresis Buffer (${doLoT}–${doHiT} mg/L) → Preserves previous relay state (${aeratorState})`
     : isTe
-    ? 'ఆరోగ్యకరమైన స్థాయి (> 6.0 mg/L) → ఆటో ఎరేటర్ ఆఫ్ అవుతుంది'
-    : 'Optimal Recovered (> 6.0 mg/L) → AUTO logic commands Aerator OFF'
+    ? `ఆరోగ్యకరమైన స్థాయి (> ${doHiT} mg/L) → ఆటో ఎరేటర్ ఆఫ్ అవుతుంది`
+    : `Optimal Recovered (> ${doHiT} mg/L) → AUTO logic commands Aerator OFF`
 
   return (
     <div
@@ -170,7 +174,7 @@ export function MockDOSimulator({
           <div className="space-y-2">
             <div className="flex justify-between text-xs font-semibold text-[#788d81]">
               <span>2.0 mg/L (Critical Low)</span>
-              <span className="text-[#8b5cf6] font-mono font-bold">5.0 (ON) | 6.0 (OFF)</span>
+              <span className="text-[#8b5cf6] font-mono font-bold">{doLoT} (ON) | {doHiT} (OFF)</span>
               <span>9.0 mg/L (High DO)</span>
             </div>
 
@@ -188,9 +192,9 @@ export function MockDOSimulator({
 
             {/* Scale legend */}
             <div className="flex justify-between text-[11px] text-[#8a9d90] px-1 font-mono">
-              <span className="text-[#dc2626]">🔴 &lt; 5.0 (Low DO)</span>
-              <span className="text-[#d97706]">🟡 5.0 – 6.0 (Hysteresis Band)</span>
-              <span className="text-[#16a34a]">🟢 &gt; 6.0 (Healthy)</span>
+              <span className="text-[#dc2626]">🔴 &lt; {doLoT} (Low DO)</span>
+              <span className="text-[#d97706]">🟡 {doLoT} – {doHiT} (Hysteresis Band)</span>
+              <span className="text-[#16a34a]">🟢 &gt; {doHiT} (Healthy)</span>
             </div>
           </div>
 
@@ -216,7 +220,7 @@ export function MockDOSimulator({
                   </span>
                 </div>
                 <p className="text-[11px] text-[#6d8176] mt-1">
-                  Falls below 5.0 threshold. Auto logic activates aerator.
+                  Falls below {doLoT} threshold. Auto logic activates aerator.
                 </p>
               </button>
 
@@ -236,7 +240,7 @@ export function MockDOSimulator({
                   </span>
                 </div>
                 <p className="text-[11px] text-[#6d8176] mt-1">
-                  Inside 5.0–6.0 band. Retains current relay state ({aeratorState}).
+                  Inside {doLoT}–{doHiT} band. Retains current relay state ({aeratorState}).
                 </p>
               </button>
 
@@ -256,7 +260,7 @@ export function MockDOSimulator({
                   </span>
                 </div>
                 <p className="text-[11px] text-[#6d8176] mt-1">
-                  Exceeds 6.0 threshold. Auto logic turns aerator off.
+                  Exceeds {doHiT} threshold. Auto logic turns aerator off.
                 </p>
               </button>
             </div>

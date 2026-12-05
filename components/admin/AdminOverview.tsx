@@ -1,5 +1,6 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
 import React from 'react'
 import {
   Building2,
@@ -21,9 +22,10 @@ interface AdminOverviewProps {
 }
 
 export function AdminOverview({ data, isLive, lastUpdated }: AdminOverviewProps) {
+  const { doLo, doHi, doLoT, doHiT } = doThresholds(data)
   const activeAlertsCount = !isLive
     ? 1
-    : data && data.dissolved_oxygen < 5.0
+    : data && data.dissolved_oxygen < doLo
     ? 1
     : 0
 
@@ -133,7 +135,7 @@ export function AdminOverview({ data, isLive, lastUpdated }: AdminOverviewProps)
               Kakinada Coastal Cluster · Pond 01
             </h3>
             <p className="text-xs text-[#788d81]">
-              Backend Gateway: http://10.138.215.133:8000 · Last Sync: {lastUpdated || 'Never'}
+              Backend Gateway: http://localhost:8000 · Last Sync: {lastUpdated || 'Never'}
             </p>
           </div>
 
@@ -161,12 +163,12 @@ export function AdminOverview({ data, isLive, lastUpdated }: AdminOverviewProps)
           </div>
 
           <div className="rounded-2xl bg-[#f4f7f2] p-4">
-            <p className="text-xs text-[#788d81]">Turbidity Voltage</p>
+            <p className="text-xs text-[#788d81]">Turbidity (NTU)</p>
             <p className="mt-2 text-2xl font-bold text-[#153b35]">
-              {data ? data.turbidity.toFixed(2) : '--'}
-              <span className="text-xs font-normal text-[#788d81] ml-1">V</span>
+              {data ? data.turbidity.toFixed(1) : '--'}
+              <span className="text-xs font-normal text-[#788d81] ml-1">NTU</span>
             </p>
-            <p className="text-[10px] text-[#8a9d90] mt-0.5">Sensor voltage</p>
+            <p className="text-[10px] text-[#8a9d90] mt-0.5">Measured in NTU</p>
           </div>
 
           <div className="rounded-2xl bg-[#f4f7f2] p-4">
@@ -175,7 +177,7 @@ export function AdminOverview({ data, isLive, lastUpdated }: AdminOverviewProps)
               {data ? data.dissolved_oxygen.toFixed(2) : '--'}
               <span className="text-xs font-normal text-[#788d81] ml-1">mg/L</span>
             </p>
-            <p className="text-[10px] text-[#8a9d90] mt-0.5">Threshold: 5.0 / 6.0</p>
+            <p className="text-[10px] text-[#8a9d90] mt-0.5">Threshold: {doLoT} / {doHiT}</p>
           </div>
 
           <div className="rounded-2xl bg-[#f4f7f2] p-4">
@@ -201,7 +203,7 @@ export function AdminOverview({ data, isLive, lastUpdated }: AdminOverviewProps)
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div className="rounded-2xl bg-white/5 p-4 border border-white/10">
             <span className="text-white/50 text-[10px] uppercase font-mono">Activation Boundary</span>
-            <p className="mt-1 text-sm font-bold text-[#d5f36d]">DO &lt; 5.0 mg/L</p>
+            <p className="mt-1 text-sm font-bold text-[#d5f36d]">DO &lt; {doLoT} mg/L</p>
             <p className="mt-2 text-[11px] text-white/70">
               Backend automatically commands Aerator ON to prevent hypoxia in pond.
             </p>
@@ -209,7 +211,7 @@ export function AdminOverview({ data, isLive, lastUpdated }: AdminOverviewProps)
 
           <div className="rounded-2xl bg-white/5 p-4 border border-white/10">
             <span className="text-white/50 text-[10px] uppercase font-mono">Deactivation Boundary</span>
-            <p className="mt-1 text-sm font-bold text-[#d5f36d]">DO &gt; 6.0 mg/L</p>
+            <p className="mt-1 text-sm font-bold text-[#d5f36d]">DO &gt; {doHiT} mg/L</p>
             <p className="mt-2 text-[11px] text-white/70">
               Backend automatically commands Aerator OFF to save electricity.
             </p>
@@ -217,7 +219,7 @@ export function AdminOverview({ data, isLive, lastUpdated }: AdminOverviewProps)
 
           <div className="rounded-2xl bg-white/5 p-4 border border-white/10">
             <span className="text-white/50 text-[10px] uppercase font-mono">Hysteresis Buffer</span>
-            <p className="mt-1 text-sm font-bold text-[#d5f36d]">5.0 – 6.0 mg/L</p>
+            <p className="mt-1 text-sm font-bold text-[#d5f36d]">{doLoT} – {doHiT} mg/L</p>
             <p className="mt-2 text-[11px] text-white/70">
               Preserves previous aerator state to avoid rapid on/off relay cycling.
             </p>

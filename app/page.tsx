@@ -208,7 +208,7 @@ export default function LandingPage() {
           </h2>
           <div className="mt-14 grid gap-5 md:grid-cols-3">
             {[
-              ['01', 'Sense', 'Sensors read water temperature and turbidity voltage continuously.', Radio],
+              ['01', 'Sense', 'Sensors read water temperature and turbidity (NTU) continuously.', Radio],
               ['02', 'Understand', 'FastAPI runs an ML model to estimate Dissolved Oxygen in real-time.', Gauge],
               ['03', 'Act', 'Automated hysteresis logic engages physical aerators on ESP32 GPIO 18.', Zap],
             ].map(([n, t, c, I]) => (
@@ -259,7 +259,7 @@ export default function LandingPage() {
       {/* Footer */}
       <footer className="mx-auto flex max-w-7xl flex-col gap-5 px-6 pb-8 text-xs text-[#789087] sm:flex-row sm:items-center sm:justify-between lg:px-10">
         <span className="font-bold tracking-[0.15em] text-[#193c36]">ROYYA WATCH</span>
-        <span>Aquaculture Edge Intelligence · FastAPI Gateway: 10.138.215.133:8000</span>
+        <span>Aquaculture Edge Intelligence · FastAPI Gateway: localhost:8000</span>
         <span>© 2026 Royya Watch</span>
       </footer>
     </main>

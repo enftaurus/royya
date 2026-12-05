@@ -22,9 +22,6 @@ export function NerdTelemetry({
   turbidityHistory,
   doHistory,
 }: NerdTelemetryProps) {
-  // Approximate 12-bit ADC count based on 3.3V reference
-  const turbVoltage = data?.turbidity ?? 0
-  const adc12BitRaw = Math.min(4095, Math.max(0, Math.round((turbVoltage / 3.3) * 4095)))
 
   return (
     <div className="space-y-6">
@@ -58,13 +55,9 @@ export function NerdTelemetry({
             <Droplets size={16} className="text-[#2563eb]" />
           </div>
           <p className="text-2xl font-bold text-[#153b35]">
-            {data ? data.turbidity.toFixed(4) : '--'}
-            <span className="text-xs font-normal text-[#788d81] ml-1">V</span>
+            {data ? data.turbidity.toFixed(1) : '--'}
+            <span className="text-xs font-normal text-[#788d81] ml-1">NTU</span>
           </p>
-          <div className="mt-3 text-[10px] text-[#8a9d90] border-t border-[#edf1eb] pt-2 flex justify-between">
-            <span>ADC 12-bit:</span>
-            <span className="font-bold text-[#2563eb]">{adc12BitRaw} / 4095</span>
-          </div>
         </div>
 
         <div className="rounded-2xl border border-[#dce5d9] bg-white p-5 shadow-xs">
@@ -139,14 +132,27 @@ export function NerdTelemetry({
 
         <LineChart
           data={turbidityHistory}
-          title="Analog ADC: Turbidity Sensor Voltage"
-          subtitle="Pin 34 analog voltage (NTU calibration pending)"
-          unit="V"
+          title="Turbidity (NTU)"
+          subtitle="ADC Pin 34, converted to NTU on the ESP32"
+          unit="NTU"
           lineColor="#2563eb"
           fillGradientStart="rgba(37, 99, 235, 0.25)"
           fillGradientEnd="rgba(37, 99, 235, 0.02)"
-          badgeText="V"
+          badgeText="NTU"
         />
+        {/* Dissolved Oxygen Line Chart */}
+        <div className="lg:col-span-2">
+          <LineChart
+            data={doHistory}
+            title="Dissolved Oxygen (Predicted)"
+            subtitle="ML model + physical solubility limit, from temperature and turbidity"
+            unit="mg/L"
+            lineColor="#059669"
+            fillGradientStart="rgba(5, 150, 105, 0.22)"
+            fillGradientEnd="rgba(5, 150, 105, 0.01)"
+            badgeText="mg/L"
+          />
+        </div>
       </div>
     </div>
   )

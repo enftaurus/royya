@@ -1,5 +1,8 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
+import { useSharedTelemetry } from '@/lib/TelemetryContext'
+import { ThresholdEditor } from '@/components/ThresholdEditor'
 import React from 'react'
 import { Sliders, Server, ShieldCheck, Zap, Cpu, Radio, Check } from 'lucide-react'
 import { API_BASE_URL } from '@/lib/api'
@@ -9,6 +12,8 @@ interface AdminSettingsProps {
 }
 
 export function AdminSettings({ isLive }: AdminSettingsProps) {
+  const { data: liveData } = useSharedTelemetry()
+  const { doLoT, doHiT } = doThresholds(liveData)
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
@@ -17,6 +22,8 @@ export function AdminSettings({ isLive }: AdminSettingsProps) {
           FastAPI control parameters, model decision boundaries, and edge gateway settings
         </p>
       </div>
+
+      <ThresholdEditor />
 
       {/* Thresholds Display */}
       <div className="rounded-3xl border border-[#dce5d9] bg-white p-6 shadow-xs">
@@ -37,7 +44,7 @@ export function AdminSettings({ isLive }: AdminSettingsProps) {
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
           <div className="rounded-2xl bg-[#f4f7f2] p-4 border border-[#edf1eb]">
             <span className="text-[#788d81] text-[10px] uppercase">DO Low Trigger</span>
-            <p className="text-xl font-bold text-[#ea580c] mt-1">5.0 mg/L</p>
+            <p className="text-xl font-bold text-[#ea580c] mt-1">{doLoT} mg/L</p>
             <p className="text-[11px] text-[#6d8176] mt-2 font-sans">
               Action: Aerator commanded ON automatically.
             </p>
@@ -45,7 +52,7 @@ export function AdminSettings({ isLive }: AdminSettingsProps) {
 
           <div className="rounded-2xl bg-[#f4f7f2] p-4 border border-[#edf1eb]">
             <span className="text-[#788d81] text-[10px] uppercase">DO Recovery Trigger</span>
-            <p className="text-xl font-bold text-[#059669] mt-1">6.0 mg/L</p>
+            <p className="text-xl font-bold text-[#059669] mt-1">{doHiT} mg/L</p>
             <p className="text-[11px] text-[#6d8176] mt-2 font-sans">
               Action: Aerator commanded OFF automatically.
             </p>
@@ -53,7 +60,7 @@ export function AdminSettings({ isLive }: AdminSettingsProps) {
 
           <div className="rounded-2xl bg-[#f4f7f2] p-4 border border-[#edf1eb]">
             <span className="text-[#788d81] text-[10px] uppercase">Hysteresis Buffer</span>
-            <p className="text-xl font-bold text-[#153b35] mt-1">5.0 – 6.0 mg/L</p>
+            <p className="text-xl font-bold text-[#153b35] mt-1">{doLoT} – {doHiT} mg/L</p>
             <p className="text-[11px] text-[#6d8176] mt-2 font-sans">
               Action: Preserves previous relay state.
             </p>

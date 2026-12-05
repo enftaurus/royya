@@ -11,6 +11,7 @@ export default function NerdOverviewPage() {
     lastUpdated,
     tempHistory,
     turbidityHistory,
+    doHistory,
     refreshData,
     mockDoEnabled,
     mockDoValue,
@@ -25,6 +26,7 @@ export default function NerdOverviewPage() {
       lastUpdated={lastUpdated}
       tempHistory={tempHistory}
       turbidityHistory={turbidityHistory}
+      doHistory={doHistory}
       onRefresh={refreshData}
       mockDoEnabled={mockDoEnabled}
       mockDoValue={mockDoValue}

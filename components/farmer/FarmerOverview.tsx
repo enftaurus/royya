@@ -1,5 +1,6 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
 import React from 'react'
 import {
   Activity,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import { LineChart, type DataPoint } from '@/components/LineChart'
 import { MockDOSimulator } from '@/components/MockDOSimulator'
+import { AdaptiveModelPanel } from '@/components/AdaptiveModelPanel'
 import type { SystemData } from '@/lib/api'
 
 interface FarmerOverviewProps {
@@ -51,41 +53,42 @@ export function FarmerOverview({
   mockDoValue = 5.5,
   onUpdateMockDo,
 }: FarmerOverviewProps) {
+  const { doLo, doHi, doLoT, doHiT } = doThresholds(data)
   const isTe = language === 'తెలుగు'
 
   // Oxygen status calculation strictly following backend thresholds:
-  // < 5.0: Low oxygen (Aerator ON)
-  // 5.0 - 6.0: Recovery / Monitoring zone
-  // > 6.0: Healthy
+  // < doLo: Low oxygen (Aerator ON)
+  // doLo - doHi: Recovery / Monitoring zone
+  // > doHi: Healthy
   const dissolvedOxygen = data?.dissolved_oxygen ?? 0
   const oxygenStatus =
     !isLive || !data
       ? { label: isTe ? 'కనెక్ట్ కాలేదు' : 'Offline', badge: 'bg-gray-100 text-gray-600', color: '#95a5a6' }
-      : dissolvedOxygen < 5.0
+      : dissolvedOxygen < doLo
       ? {
-          label: isTe ? 'తక్కువ ఆక్సిజన్ (< 5.0)' : 'Low oxygen (< 5.0 mg/L)',
+          label: isTe ? `తక్కువ ఆక్సిజన్ (< ${doLoT})` : `Low oxygen (< ${doLoT} mg/L)`,
           badge: 'bg-[#fff0e5] text-[#b55835] border border-[#f4cbb8]',
           description: isTe
-            ? 'ఆక్సిజన్ 5.0 mg/L కంటే తక్కువగా ఉంది. ఆటో మోడ్‌లో ఎరేటర్ ఆన్‌లో ఉంటుంది.'
-            : 'Dissolved oxygen dropped below 5.0 mg/L threshold. Aerator automatically engaged in AUTO mode.',
+            ? `ఆక్సిజన్ ${doLoT} mg/L కంటే తక్కువగా ఉంది. ఆటో మోడ్‌లో ఎరేటర్ ఆన్‌లో ఉంటుంది.`
+            : `Dissolved oxygen dropped below ${doLoT} mg/L threshold. Aerator automatically engaged in AUTO mode.`,
           severity: 'critical',
           color: '#e74c3c',
         }
-      : dissolvedOxygen <= 6.0
+      : dissolvedOxygen <= doHi
       ? {
-          label: isTe ? 'రికవరీ / పర్యవేక్షణ (5.0–6.0)' : 'Recovery / Monitoring (5.0–6.0 mg/L)',
+          label: isTe ? `రికవరీ / పర్యవేక్షణ (${doLoT}–${doHiT})` : `Recovery / Monitoring (${doLoT}–${doHiT} mg/L)`,
           badge: 'bg-[#fef9e7] text-[#9c7414] border border-[#f9e79f]',
           description: isTe
-            ? 'ఆక్సిజన్ రికవరీ జోన్‌లో ఉంది (5.0 - 6.0 mg/L). మునుపటి ఎరేటర్ స్థితి కొనసాగుతుంది.'
-            : 'Dissolved oxygen in hysteresis band (5.0 - 6.0 mg/L). Preserving previous aerator state.',
+            ? `ఆక్సిజన్ రికవరీ జోన్‌లో ఉంది (${doLoT} - ${doHiT} mg/L). మునుపటి ఎరేటర్ స్థితి కొనసాగుతుంది.`
+            : `Dissolved oxygen in hysteresis band (${doLoT} - ${doHiT} mg/L). Preserving previous aerator state.`,
           severity: 'warning',
           color: '#f39c12',
         }
       : {
-          label: isTe ? 'ఆరోగ్యకరం (> 6.0)' : 'Healthy (> 6.0 mg/L)',
+          label: isTe ? `ఆరోగ్యకరం (> ${doHiT})` : `Healthy (> ${doHiT} mg/L)`,
           badge: 'bg-[#eaf6df] text-[#5c8e33] border border-[#cfe6bf]',
           description: isTe
-            ? 'ఆక్సిజన్ సాధారణ స్థాయిలో ఉంది (> 6.0 mg/L).'
+            ? `ఆక్సిజన్ సాధారణ స్థాయిలో ఉంది (> ${doHiT} mg/L).`
             : 'Optimal oxygen levels detected. System stable.',
           severity: 'normal',
           color: '#27ae60',
@@ -94,9 +97,9 @@ export function FarmerOverview({
   // Pond health calculation based on live DO and Temp
   const healthScore = !isLive || !data
     ? null
-    : dissolvedOxygen >= 6.0 && data.temperature >= 26 && data.temperature <= 32
+    : dissolvedOxygen >= doHi && data.temperature >= 26 && data.temperature <= 32
     ? 94
-    : dissolvedOxygen >= 5.0
+    : dissolvedOxygen >= doLo
     ? 78
     : 48
 
@@ -218,7 +221,7 @@ export function FarmerOverview({
           </div>
         </div>
 
-        {/* Turbidity (Explicitly sensor voltage) */}
+        {/* Turbidity (NTU) */}
         <div className="rounded-2xl border border-[#dce5d9] bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between mb-4">
             <div className="rounded-xl bg-[#eff6ff] p-2.5 text-[#2563eb]">
@@ -229,14 +232,14 @@ export function FarmerOverview({
             </span>
           </div>
           <p className="text-xs text-[#788d81]">
-            {isTe ? 'సెన్సార్ వోల్టేజ్' : 'Turbidity sensor voltage'}
+            {isTe ? 'NTU' : 'Turbidity in NTU'}
           </p>
           <p className="mt-1 text-3xl font-bold text-[#153b35]">
-            {data ? data.turbidity.toFixed(2) : '--'}
-            <span className="ml-1 text-sm font-normal text-[#788d81]">V</span>
+            {data ? data.turbidity.toFixed(1) : '--'}
+            <span className="ml-1 text-sm font-normal text-[#788d81]">NTU</span>
           </p>
           <p className="mt-3 text-[10px] text-[#8a9d90] leading-tight">
-            {isTe ? 'సెన్సార్ వోల్టేజ్; NTU క్రమాంకనం పెండింగ్‌లో ఉంది.' : 'Sensor voltage; NTU calibration pending.'}
+            {isTe ? 'NTU లో కొలుస్తారు.' : 'Measured in NTU.'}
           </p>
         </div>
 
@@ -390,8 +393,8 @@ export function FarmerOverview({
                   </h3>
                   <p className="mt-1 text-xs text-white/80 leading-relaxed">
                     {isTe
-                      ? 'ఎరేటర్ అంచనా వేసిన కరిగిన ఆక్సిజన్ ద్వారా స్వయంచాలకంగా నియంత్రించబడుతుంది: DO < 5.0 mg/L అయితే ఆన్ అవుతుంది, DO > 6.0 mg/L అయితే ఆఫ్ అవుతుంది.'
-                      : 'Aerator is controlled automatically by predicted dissolved oxygen: turns ON when DO < 5.0 mg/L, turns OFF when DO > 6.0 mg/L, with hysteresis preservation between 5.0 and 6.0 mg/L.'}
+                      ? `ఎరేటర్ అంచనా వేసిన కరిగిన ఆక్సిజన్ ద్వారా స్వయంచాలకంగా నియంత్రించబడుతుంది: DO < ${doLoT} mg/L అయితే ఆన్ అవుతుంది, DO > ${doHiT} mg/L అయితే ఆఫ్ అవుతుంది.`
+                      : `Aerator is controlled automatically by predicted dissolved oxygen: turns ON when DO < ${doLoT} mg/L, turns OFF when DO > ${doHiT} mg/L, with hysteresis preservation between ${doLoT} and ${doHiT} mg/L.`}
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/90">
@@ -481,24 +484,40 @@ export function FarmerOverview({
         <LineChart
           data={turbidityHistory}
           title={isTe ? 'మడ్డితనం ట్రెండ్' : 'Turbidity Trend'}
-          subtitle={isTe ? 'సెన్సార్ వోల్టేజ్; NTU క్రమాంకనం పెండింగ్‌లో ఉంది' : 'Sensor voltage; NTU calibration pending.'}
-          unit="V"
+          subtitle={isTe ? 'NTU లో' : 'Measured in NTU'}
+          unit="NTU"
           lineColor="#2563eb"
           fillGradientStart="rgba(37, 99, 235, 0.22)"
           fillGradientEnd="rgba(37, 99, 235, 0.01)"
-          badgeText="Voltage"
+          badgeText="Live NTU"
         />
+        {/* Dissolved Oxygen Line Chart */}
+        <div className="lg:col-span-2">
+          <LineChart
+            data={doHistory}
+            title={isTe ? 'కరిగిన ఆక్సిజన్ ట్రెండ్' : 'Dissolved Oxygen Trend'}
+            subtitle={isTe ? `అంచనా వేసిన DO; ఎరేటర్ ఆన్ < ${doLoT}, ఆఫ్ > ${doHiT} mg/L` : `Predicted DO; aerator ON below ${doLoT}, OFF above ${doHiT} mg/L`}
+            unit="mg/L"
+            lineColor="#059669"
+            fillGradientStart="rgba(5, 150, 105, 0.22)"
+            fillGradientEnd="rgba(5, 150, 105, 0.01)"
+            badgeText="Live mg/L"
+          />
+        </div>
       </div>
 
+      {/* Adaptive model */}
+      <AdaptiveModelPanel />
+
       {/* Low Oxygen Alert Notice if threshold breached */}
-      {dissolvedOxygen < 5.0 && isLive && (
+      {dissolvedOxygen < doLo && isLive && (
         <div className="rounded-2xl border border-[#f0c2a8] bg-[#fff2e9] p-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
               <AlertTriangle className="text-[#c67a4d] shrink-0 mt-0.5" size={20} />
               <div>
                 <p className="font-bold text-sm text-[#a95a35]">
-                  {isTe ? 'హెచ్చరిక: కరిగిన ఆక్సిజన్ తక్కువగా ఉంది' : 'Oxygen Alert: Dissolved oxygen below 5.0 mg/L'}
+                  {isTe ? 'హెచ్చరిక: కరిగిన ఆక్సిజన్ తక్కువగా ఉంది' : `Oxygen Alert: Dissolved oxygen below ${doLoT} mg/L`}
                 </p>
                 <p className="mt-1 text-xs text-[#8b6c5a] leading-relaxed">
                   {isTe

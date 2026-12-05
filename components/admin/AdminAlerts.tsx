@@ -1,5 +1,6 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
 import React, { useState } from 'react'
 import { AlertTriangle, Bell, CheckCircle2, ShieldAlert, Waves, Check } from 'lucide-react'
 import type { SystemData } from '@/lib/api'
@@ -10,6 +11,7 @@ interface AdminAlertsProps {
 }
 
 export function AdminAlerts({ data, isLive }: AdminAlertsProps) {
+  const { doLo, doHi, doLoT, doHiT } = doThresholds(data)
   const [acknowledged, setAcknowledged] = useState<Record<string, boolean>>({})
 
   const toggleAck = (id: string) => {
@@ -25,31 +27,19 @@ export function AdminAlerts({ data, isLive }: AdminAlertsProps) {
       severity: 'CRITICAL',
       source: 'Backend Gateway',
       target: 'Pond 01 / ESP32-001',
-      description: 'HTTP connection to http://10.138.215.133:8000 timed out or refused. Telemetry pipeline interrupted.',
+      description: 'HTTP connection to http://localhost:8000 timed out or refused. Telemetry pipeline interrupted.',
       time: 'Immediate',
     })
   }
 
-  if (data && data.dissolved_oxygen < 5.0) {
+  if (data && data.dissolved_oxygen < doLo) {
     alerts.push({
       id: 'cluster-do-low',
       title: 'Dissolved Oxygen Below Safe Threshold',
       severity: 'CRITICAL',
       source: 'ML Inference Engine',
       target: 'Pond 01',
-      description: `Predicted DO dropped to ${data.dissolved_oxygen.toFixed(2)} mg/L (Threshold: 5.0 mg/L). Automated hysteresis loop engaged aerator ON.`,
-      time: 'Active Telemetry',
-    })
-  }
-
-  if (data && data.turbidity > 3.5) {
-    alerts.push({
-      id: 'cluster-turb-high',
-      title: 'High Turbidity Sensor Voltage',
-      severity: 'WARNING',
-      source: 'ADC Pin 34',
-      target: 'Pond 01',
-      description: `Analog turbidity voltage is elevated at ${data.turbidity.toFixed(2)}V. Water column clarity reduced.`,
+      description: `Predicted DO dropped to ${data.dissolved_oxygen.toFixed(2)} mg/L (Threshold: ${doLoT} mg/L). Automated hysteresis loop engaged aerator ON.`,
       time: 'Active Telemetry',
     })
   }

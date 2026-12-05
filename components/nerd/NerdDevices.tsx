@@ -1,5 +1,6 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
 import React from 'react'
 import { Cpu, Wifi, CheckCircle2, AlertTriangle, HardDrive, Radio, Layers } from 'lucide-react'
 import type { SystemData } from '@/lib/api'
@@ -11,17 +12,18 @@ interface NerdDevicesProps {
 }
 
 export function NerdDevices({ data, isLive, lastUpdated }: NerdDevicesProps) {
+  const { doLoT, doHiT } = doThresholds(data)
   const devices = [
     {
       name: 'ESP32-NODE-001',
       type: 'Microcontroller Hub',
-      ip: '10.138.215.133',
+      ip: 'localhost',
       mac: '30:AE:A4:07:9F:8C',
       firmware: 'v1.0.4-rtos',
       status: isLive ? 'ONLINE' : 'OFFLINE',
       rssi: '-61 dBm',
       lastSeen: lastUpdated || 'Just now',
-      sensors: ['DS18B20', 'Turbidity V1.0', 'Relay GPIO18'],
+      sensors: ['DS18B20', 'Turbidity V1.0', 'Relay GPIO26'],
     },
   ]
 
@@ -39,7 +41,7 @@ export function NerdDevices({ data, isLive, lastUpdated }: NerdDevicesProps) {
       bus: 'ADC1 (Analog to Digital)',
       pin: 'GPIO 34 (ADC1_CH6)',
       status: isLive ? 'STREAMING' : 'OFFLINE',
-      reading: data ? `${data.turbidity.toFixed(3)} V` : '--',
+      reading: data ? `${data.turbidity.toFixed(1)} NTU` : '--',
       rawInfo: 'Operating range: 0–4.5V (Pending NTU calibration table)',
     },
     {
@@ -56,7 +58,7 @@ export function NerdDevices({ data, isLive, lastUpdated }: NerdDevicesProps) {
       pin: 'Host RAM: model/dissolved_oxygen_model.pkl',
       status: isLive ? 'ACTIVE' : 'STANDBY',
       reading: data ? `${data.dissolved_oxygen.toFixed(3)} mg/L` : '--',
-      rawInfo: 'Scikit-learn Regressor; Auto Hysteresis Loop (5.0 ON / 6.0 OFF)',
+      rawInfo: `Scikit-learn Regressor + physics limits; Auto Hysteresis Loop (${doLoT} ON / ${doHiT} OFF)`,
     },
   ]
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
 import React from 'react'
 import { Waves, Thermometer, Droplets, Power, CheckCircle, AlertTriangle } from 'lucide-react'
 import type { SystemData } from '@/lib/api'
@@ -11,10 +12,11 @@ interface FarmerPondsProps {
 }
 
 export function FarmerPonds({ data, isLive, language }: FarmerPondsProps) {
+  const { doLo, doHi } = doThresholds(data)
   const isTe = language === 'తెలుగు'
   const doValue = data?.dissolved_oxygen ?? 0
-  const isHealthy = doValue >= 6.0
-  const isWarning = doValue >= 5.0 && doValue < 6.0
+  const isHealthy = doValue >= doHi
+  const isWarning = doValue >= doLo && doValue < doHi
 
   return (
     <div className="space-y-6">
@@ -100,10 +102,10 @@ export function FarmerPonds({ data, isLive, language }: FarmerPondsProps) {
               <span>{isTe ? 'మడ్డితనం' : 'Turbidity'}</span>
             </div>
             <p className="mt-2 text-2xl font-bold text-[#153b35]">
-              {data ? data.turbidity.toFixed(2) : '--'}
-              <span className="text-xs font-normal text-[#788d81] ml-1">V</span>
+              {data ? data.turbidity.toFixed(1) : '--'}
+              <span className="text-xs font-normal text-[#788d81] ml-1">NTU</span>
             </p>
-            <p className="text-[10px] text-[#8a9d90] mt-0.5">Sensor voltage</p>
+            <p className="text-[10px] text-[#8a9d90] mt-0.5">Measured in NTU</p>
           </div>
 
           <div className="rounded-2xl bg-[#f4f7f2] p-4">

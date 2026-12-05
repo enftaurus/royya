@@ -1,7 +1,8 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
 import React, { useState } from 'react'
-import { AlertTriangle, Bell, CheckCircle2, ShieldAlert, Waves, Thermometer, Droplets, WifiOff } from 'lucide-react'
+import { AlertTriangle, Bell, CheckCircle2, ShieldAlert, Waves, Thermometer, WifiOff } from 'lucide-react'
 import type { SystemData } from '@/lib/api'
 
 interface FarmerAlertsProps {
@@ -11,6 +12,7 @@ interface FarmerAlertsProps {
 }
 
 export function FarmerAlerts({ data, isLive, language }: FarmerAlertsProps) {
+  const { doLo, doHi, doLoT, doHiT } = doThresholds(data)
   const isTe = language === 'తెలుగు'
   const [filter, setFilter] = useState<'all' | 'active'>('all')
 
@@ -26,7 +28,7 @@ export function FarmerAlerts({ data, isLive, language }: FarmerAlertsProps) {
       title: isTe ? 'బ్యాకెండ్ కనెక్షన్ విఫలమైంది' : 'Backend & ESP32 Offline',
       message: isTe
         ? 'FastAPI సర్వర్‌ను సంప్రదించలేకపోతున్నాము. సెన్సార్ డేటా అందుబాటులో లేదు.'
-        : 'Unable to reach FastAPI backend at http://10.138.215.133:8000. Real-time telemetry paused.',
+        : 'Unable to reach FastAPI backend at http://localhost:8000. Real-time telemetry paused.',
       recommendation: isTe
         ? 'సర్వర్ మరియు ESP32 విద్యుత్ కనెక్షన్‌ను తనిఖీ చేయండి.'
         : 'Verify local WiFi network, ESP32 power supply, and FastAPI server process.',
@@ -35,8 +37,8 @@ export function FarmerAlerts({ data, isLive, language }: FarmerAlertsProps) {
     })
   }
 
-  // Check Dissolved Oxygen (< 5.0)
-  if (data && data.dissolved_oxygen < 5.0) {
+  // Check Dissolved Oxygen (< ON threshold)
+  if (data && data.dissolved_oxygen < doLo) {
     alerts.push({
       id: 'do-low',
       severity: 'critical',
@@ -46,8 +48,8 @@ export function FarmerAlerts({ data, isLive, language }: FarmerAlertsProps) {
         ? `తక్కువ ఆక్సిజన్ హెచ్చరిక (${data.dissolved_oxygen.toFixed(2)} mg/L)`
         : `Low Oxygen Warning (${data.dissolved_oxygen.toFixed(2)} mg/L)`,
       message: isTe
-        ? 'ఆక్సిజన్ పరిమితి 5.0 mg/L కంటే తగ్గింది. రొయ్యల ఆరోగ్యానికి ముప్పు కలగవచ్చు.'
-        : `Predicted dissolved oxygen dropped to ${data.dissolved_oxygen.toFixed(2)} mg/L, falling below the safe threshold of 5.0 mg/L.`,
+        ? `ఆక్సిజన్ పరిమితి ${doLoT} mg/L కంటే తగ్గింది. రొయ్యల ఆరోగ్యానికి ముప్పు కలగవచ్చు.`
+        : `Predicted dissolved oxygen dropped to ${data.dissolved_oxygen.toFixed(2)} mg/L, falling below the safe threshold of ${doLoT} mg/L.`,
       recommendation: isTe
         ? 'ఆటో మోడ్‌లో ఎరేటర్ ఆన్‌లో ఉంది. ఎరేటర్ తిరుగుతోందో లేదో సరిచూడండి.'
         : 'Aerator is automatically triggered ON. Verify physical aerator paddlewheels are rotating freely.',
@@ -77,27 +79,6 @@ export function FarmerAlerts({ data, isLive, language }: FarmerAlertsProps) {
     })
   }
 
-  // Check Turbidity sensor voltage (> 3.5V)
-  if (data && data.turbidity > 3.5) {
-    alerts.push({
-      id: 'turb-high',
-      severity: 'warning',
-      parameter: isTe ? 'మడ్డితనం' : 'Turbidity',
-      icon: Droplets,
-      title: isTe
-        ? `అధిక మడ్డితనం వోల్టేజ్ (${data.turbidity.toFixed(2)}V)`
-        : `Turbidity Voltage Alert (${data.turbidity.toFixed(2)}V)`,
-      message: isTe
-        ? 'సెన్సార్ వోల్టేజ్ పెరిగింది. నీటి స్వచ్ఛత తగ్గింది.'
-        : `Sensor voltage reading is elevated at ${data.turbidity.toFixed(2)}V. Water may have suspended organic matter.`,
-      recommendation: isTe
-        ? 'ఫీడ్ పరిమాణం మరియు చెరువు అడుగుభాగాన్ని గమనించండి.'
-        : 'Review feeding rate and check bottom aeration.',
-      active: true,
-      time: 'Live',
-    })
-  }
-
   // Fallback resolved history item if no active alerts
   const allAlerts = [
     ...alerts,
@@ -108,8 +89,8 @@ export function FarmerAlerts({ data, isLive, language }: FarmerAlertsProps) {
       icon: CheckCircle2,
       title: isTe ? 'సిస్టమ్ స్థిరంగా ఉంది' : 'Hysteresis Baseline Checked',
       message: isTe
-        ? 'ఆటోమేటిక్ థ్రెషోల్డ్‌లు (5.0 mg/L ఆన్ / 6.0 mg/L ఆఫ్) సక్రమంగా పనిచేస్తున్నాయి.'
-        : 'Automated hysteresis thresholds (5.0 ON / 6.0 OFF) verified by backend control loop.',
+        ? `ఆటోమేటిక్ థ్రెషోల్డ్‌లు (${doLoT} mg/L ఆన్ / ${doHiT} mg/L ఆఫ్) సక్రమంగా పనిచేస్తున్నాయి.`
+        : `Automated hysteresis thresholds (${doLoT} ON / ${doHiT} OFF) verified by backend control loop.`,
       recommendation: isTe
         ? 'ఎటువంటి ప్రత్యేక చర్య అవసరం లేదు.'
         : 'No manual intervention required.',

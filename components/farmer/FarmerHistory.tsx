@@ -1,5 +1,7 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
+import { useSharedTelemetry } from '@/lib/TelemetryContext'
 import React, { useState } from 'react'
 import { Calendar, Download, Thermometer, Droplets, Waves } from 'lucide-react'
 import { LineChart, type DataPoint } from '@/components/LineChart'
@@ -17,6 +19,8 @@ export function FarmerHistory({
   doHistory,
   language,
 }: FarmerHistoryProps) {
+  const { data: liveData } = useSharedTelemetry()
+  const { doLo, doHi, doLoT, doHiT } = doThresholds(liveData)
   const isTe = language === 'తెలుగు'
   const [range, setRange] = useState<'live' | '1h' | '6h' | '24h'>('live')
   const [activeTab, setActiveTab] = useState<'temp' | 'turb' | 'do'>('temp')
@@ -105,14 +109,14 @@ export function FarmerHistory({
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#788d81] flex items-center gap-1.5">
               <Droplets size={16} className="text-[#2563eb]" />
-              {isTe ? 'మడ్డితనం (వోల్టేజ్)' : 'Turbidity Voltage'}
+              {isTe ? 'మడ్డితనం (NTU)' : 'Turbidity (NTU)'}
             </span>
-            <span className="text-xs font-bold text-[#2563eb]">{turbStats.current} V</span>
+            <span className="text-xs font-bold text-[#2563eb]">{turbStats.current} NTU</span>
           </div>
           <div className="mt-3 flex justify-between text-[11px] text-[#788d81]">
-            <span>Min: {turbStats.min}V</span>
-            <span>Avg: {turbStats.avg}V</span>
-            <span>Max: {turbStats.max}V</span>
+            <span>Min: {turbStats.min} NTU</span>
+            <span>Avg: {turbStats.avg} NTU</span>
+            <span>Max: {turbStats.max} NTU</span>
           </div>
         </button>
 
@@ -158,7 +162,7 @@ export function FarmerHistory({
         <LineChart
           data={turbidityHistory}
           title={isTe ? 'మడ్డితనం ట్రెండ్' : 'Turbidity Trend'}
-          subtitle={isTe ? 'సెన్సార్ వోల్టేజ్; NTU క్రమాంకనం పెండింగ్‌లో ఉంది' : 'Sensor voltage; NTU calibration pending.'}
+          subtitle={isTe ? 'NTU లో' : 'Measured in NTU'}
           unit="V"
           lineColor="#2563eb"
           fillGradientStart="rgba(37, 99, 235, 0.25)"
@@ -193,7 +197,7 @@ export function FarmerHistory({
               <tr>
                 <th className="p-3">Time</th>
                 <th className="p-3">Temperature</th>
-                <th className="p-3">Turbidity Voltage</th>
+                <th className="p-3">Turbidity (NTU)</th>
                 <th className="p-3">Predicted DO</th>
                 <th className="p-3">Threshold Status</th>
               </tr>
@@ -207,19 +211,19 @@ export function FarmerHistory({
                   <tr key={idx} className="hover:bg-[#f9faf7]">
                     <td className="p-3 font-mono font-medium text-[#153b35]">{item.timestamp}</td>
                     <td className="p-3 font-semibold text-[#ea580c]">{item.value.toFixed(2)} °C</td>
-                    <td className="p-3 font-semibold text-[#2563eb]">{turbItem ? turbItem.value.toFixed(2) : '--'} V</td>
+                    <td className="p-3 font-semibold text-[#2563eb]">{turbItem ? turbItem.value.toFixed(1) : '--'} NTU</td>
                     <td className="p-3 font-semibold text-[#059669]">{doItem ? doItem.value.toFixed(2) : '--'} mg/L</td>
                     <td className="p-3">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          doVal >= 6.0
+                          doVal >= doHi
                             ? 'bg-[#eaf6df] text-[#5c8e33]'
-                            : doVal >= 5.0
+                            : doVal >= doLo
                             ? 'bg-[#fef9e7] text-[#9c7414]'
                             : 'bg-[#fff0e5] text-[#b55835]'
                         }`}
                       >
-                        {doVal >= 6.0 ? 'Healthy (>6.0)' : doVal >= 5.0 ? 'Recovery (5.0–6.0)' : 'Low (<5.0)'}
+                        {doVal >= doHi ? `Healthy (>${doHiT})` : doVal >= doLo ? `Recovery (${doLoT}–${doHiT})` : `Low (<${doLoT})`}
                       </span>
                     </td>
                   </tr>

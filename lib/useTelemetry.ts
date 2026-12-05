@@ -100,9 +100,9 @@ export function useTelemetry(pollingIntervalMs = 3000) {
       if (mockDoRef.current.enabled) {
         effectiveDo = mockDoRef.current.value
         if (result.mode === 'AUTO') {
-          if (effectiveDo < 5.0) {
+          if (effectiveDo < (result.do_low_threshold ?? 5.0)) {
             effectiveAerator = 'ON'
-          } else if (effectiveDo > 6.0) {
+          } else if (effectiveDo > (result.do_recovery_threshold ?? 6.0)) {
             effectiveAerator = 'OFF'
           }
         }
@@ -140,7 +140,7 @@ export function useTelemetry(pollingIntervalMs = 3000) {
         addLog({
           timestamp: timeStr,
           type: 'POLL',
-          message: `GET /api/data -> 200 OK (Temp: ${result.temperature}°C, Turbidity: ${result.turbidity}V, DO: ${result.dissolved_oxygen} mg/L, Mode: ${result.mode}, Relay: ${result.aerator_state})`,
+          message: `GET /api/data -> 200 OK (Temp: ${result.temperature}°C, Turbidity: ${result.turbidity} NTU, DO: ${result.dissolved_oxygen} mg/L, Mode: ${result.mode}, Relay: ${result.aerator_state})`,
           status: 'SUCCESS',
         })
       }
@@ -276,9 +276,9 @@ export function useTelemetry(pollingIntervalMs = 3000) {
     // Compute hysteresis locally for immediate 0ms responsiveness
     let nextAeratorState = data?.aerator_state || 'OFF'
     if (data?.mode === 'AUTO') {
-      if (targetValue < 5.0) {
+      if (targetValue < (data?.do_low_threshold ?? 5.0)) {
         nextAeratorState = 'ON'
-      } else if (targetValue > 6.0) {
+      } else if (targetValue > (data?.do_recovery_threshold ?? 6.0)) {
         nextAeratorState = 'OFF'
       }
     }

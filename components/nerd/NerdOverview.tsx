@@ -1,5 +1,6 @@
 'use client'
 
+import { doThresholds } from '@/lib/api'
 import React from 'react'
 import {
   Cpu,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react'
 import { LineChart, type DataPoint } from '@/components/LineChart'
 import { MockDOSimulator } from '@/components/MockDOSimulator'
+import { AdaptiveModelPanel } from '@/components/AdaptiveModelPanel'
 import type { SystemData } from '@/lib/api'
 
 interface NerdOverviewProps {
@@ -25,6 +27,7 @@ interface NerdOverviewProps {
   lastUpdated: string
   tempHistory: DataPoint[]
   turbidityHistory: DataPoint[]
+  doHistory: DataPoint[]
   onRefresh: () => void
   mockDoEnabled?: boolean
   mockDoValue?: number
@@ -38,12 +41,14 @@ export function NerdOverview({
   lastUpdated,
   tempHistory,
   turbidityHistory,
+  doHistory,
   onRefresh,
   mockDoEnabled = false,
   mockDoValue = 5.5,
   onUpdateMockDo,
   onUpdateMode,
 }: NerdOverviewProps) {
+  const { doLoT, doHiT } = doThresholds(data)
   const gpio18State = data?.aerator_state === 'ON' ? 'HIGH (3.3V)' : 'LOW (0V)'
   const aeratorIsOn = data?.aerator_state === 'ON'
 
@@ -101,7 +106,7 @@ export function NerdOverview({
             </button>
             <div className="rounded-xl border border-white/10 bg-black/30 px-3.5 py-2 text-right">
               <p className="text-[10px] text-white/50 uppercase font-mono">FastAPI Target</p>
-              <p className="text-xs font-mono font-bold text-[#d5f36d]">10.138.215.133:8000</p>
+              <p className="text-xs font-mono font-bold text-[#d5f36d]">localhost:8000</p>
             </div>
           </div>
         </div>
@@ -135,9 +140,9 @@ export function NerdOverview({
           <div className="rounded-xl bg-black/25 p-3.5 border border-white/5">
             <span className="text-white/50 text-[10px] uppercase">ADC Pin 34</span>
             <p className="mt-1 text-base font-bold text-white">
-              {data ? `${data.turbidity.toFixed(3)} V` : '--'}
+              {data ? `${data.turbidity.toFixed(1)} NTU` : '--'}
             </p>
-            <span className="text-[10px] text-white/40">Turbidity raw sensor voltage</span>
+            <span className="text-[10px] text-white/40">Turbidity (NTU, ML model input)</span>
           </div>
         </div>
       </div>
@@ -168,7 +173,7 @@ export function NerdOverview({
             </div>
             <div className="flex justify-between font-mono">
               <span className="text-[#788d81]">Hysteresis band:</span>
-              <span className="text-[#153b35]">5.0 mg/L ON / 6.0 mg/L OFF</span>
+              <span className="text-[#153b35]">{doLoT} mg/L ON / {doHiT} mg/L OFF</span>
             </div>
             <div className="flex justify-between font-mono">
               <span className="text-[#788d81]">Feature inputs:</span>
@@ -275,15 +280,30 @@ export function NerdOverview({
 
         <LineChart
           data={turbidityHistory}
-          title="Telemetry: Turbidity Sensor Voltage"
-          subtitle="Analog voltage on ADC Pin 34 (NTU calibration pending)"
-          unit="V"
+          title="Telemetry: Turbidity (NTU)"
+          subtitle="ADC Pin 34, converted to NTU on the ESP32"
+          unit="NTU"
           lineColor="#2563eb"
           fillGradientStart="rgba(37, 99, 235, 0.22)"
           fillGradientEnd="rgba(37, 99, 235, 0.01)"
-          badgeText="ADC V"
+          badgeText="NTU"
         />
+        {/* Dissolved Oxygen Line Chart */}
+        <div className="lg:col-span-2">
+          <LineChart
+            data={doHistory}
+            title="Telemetry: Dissolved Oxygen (Predicted)"
+            subtitle="ML model + physical solubility limit, from temperature and turbidity"
+            unit="mg/L"
+            lineColor="#059669"
+            fillGradientStart="rgba(5, 150, 105, 0.22)"
+            fillGradientEnd="rgba(5, 150, 105, 0.01)"
+            badgeText="mg/L"
+          />
+        </div>
       </div>
+
+      <AdaptiveModelPanel />
     </div>
   )
 }

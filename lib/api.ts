@@ -4,7 +4,7 @@
  */
 
 export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || 'http://10.138.215.133:8000'
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 ).replace(/\/+$/, '')
 
 export type SystemData = {
@@ -14,6 +14,26 @@ export type SystemData = {
   mode: 'AUTO' | 'MANUAL'
   aerator_state: 'ON' | 'OFF'
   mock_do_enabled?: boolean
+  do_low_threshold?: number
+  do_recovery_threshold?: number
+}
+
+export const DEFAULT_DO_LOW = 5.0
+export const DEFAULT_DO_RECOVERY = 6.0
+
+/**
+ * Current AUTO aerator DO thresholds (set from the dashboard, sent by the backend
+ * with every /api/data reading). Falls back to 5.0 / 6.0 until data arrives.
+ */
+export function doThresholds(data?: SystemData | null) {
+  const doLo = data?.do_low_threshold ?? DEFAULT_DO_LOW
+  const doHi = data?.do_recovery_threshold ?? DEFAULT_DO_RECOVERY
+  return { doLo, doHi, doLoT: doLo.toFixed(1), doHiT: doHi.toFixed(1) }
+}
+
+export type ThresholdsResponse = {
+  do_low: number
+  do_recovery: number
 }
 
 export type AeratorStateResponse = {
@@ -151,5 +171,19 @@ export async function setMockDO(
   return request<MockDOResponse>('/api/mock/do', {
     method: 'POST',
     body: JSON.stringify({ enabled, dissolved_oxygen }),
+  })
+}
+
+/**
+ * Set the DO levels AUTO mode uses: aerator ON below do_low, OFF above do_recovery.
+ * POST /api/settings/thresholds
+ */
+export async function setDoThresholds(
+  do_low: number,
+  do_recovery: number
+): Promise<ThresholdsResponse> {
+  return request<ThresholdsResponse>('/api/settings/thresholds', {
+    method: 'POST',
+    body: JSON.stringify({ do_low, do_recovery }),
   })
 }
