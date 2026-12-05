@@ -16,6 +16,9 @@ export type SystemData = {
   mock_do_enabled?: boolean
   do_low_threshold?: number
   do_recovery_threshold?: number
+  turbidity_raw?: number
+  turbidity_rate?: number
+  turbidity_trend?: 'rising_fast' | 'rising' | 'stable' | 'falling'
 }
 
 export const DEFAULT_DO_LOW = 5.0

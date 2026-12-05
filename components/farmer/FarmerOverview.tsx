@@ -238,9 +238,22 @@ export function FarmerOverview({
             {data ? data.turbidity.toFixed(1) : '--'}
             <span className="ml-1 text-sm font-normal text-[#788d81]">NTU</span>
           </p>
-          <p className="mt-3 text-[10px] text-[#8a9d90] leading-tight">
-            {isTe ? 'NTU లో కొలుస్తారు.' : 'Measured in NTU.'}
-          </p>
+          {(() => {
+            const trend = data?.turbidity_trend ?? 'stable'
+            const rate = data?.turbidity_rate ?? 0
+            const chip = {
+              rising_fast: { te: '↑↑ వేగంగా పెరుగుతోంది', en: '↑↑ Rising fast', cls: 'bg-[#fee2e2] text-[#b91c1c]' },
+              rising: { te: '↑ పెరుగుతోంది', en: '↑ Rising', cls: 'bg-[#fef3c7] text-[#b45309]' },
+              falling: { te: '↓ తగ్గుతోంది', en: '↓ Clearing', cls: 'bg-[#dcfce7] text-[#15803d]' },
+              stable: { te: '→ స్థిరంగా ఉంది', en: '→ Stable', cls: 'bg-[#f1f5f9] text-[#475569]' },
+            }[trend]
+            return (
+              <div className="mt-3 flex items-center gap-2 text-[10px]">
+                <span className={`rounded-full px-2 py-0.5 font-bold ${chip.cls}`}>{isTe ? chip.te : chip.en}</span>
+                <span className="text-[#8a9d90]">{rate > 0 ? '+' : ''}{rate.toFixed(0)} NTU/min · {isTe ? 'సగటు (5 రీడింగ్‌లు)' : 'smoothed (5 readings)'}</span>
+              </div>
+            )
+          })()}
         </div>
 
         {/* Predicted Dissolved Oxygen */}
@@ -508,6 +521,23 @@ export function FarmerOverview({
 
       {/* Adaptive model */}
       <AdaptiveModelPanel />
+
+      {/* Early warning: water getting muddy fast while oxygen is still fine */}
+      {data?.turbidity_trend === 'rising_fast' && dissolvedOxygen >= doLo && isLive && (
+        <div className="rounded-2xl border border-[#fcd34d] bg-[#fffbeb] p-4 flex items-start gap-3">
+          <Droplets className="text-[#b45309] mt-0.5" size={20} />
+          <div>
+            <p className="font-bold text-sm text-[#92400e]">
+              {isTe ? 'ముందస్తు హెచ్చరిక: నీరు వేగంగా మడ్డిగా మారుతోంది' : 'Early warning: water is getting muddy fast'}
+            </p>
+            <p className="text-xs text-[#a16207] mt-0.5">
+              {isTe
+                ? `మడ్డితనం నిమిషానికి ${Math.round(data.turbidity_rate ?? 0)} NTU పెరుగుతోంది. ఆక్సిజన్ త్వరలో తగ్గవచ్చు — ఏరేటర్ సిద్ధంగా ఉంచండి.`
+                : `Turbidity is rising ${Math.round(data.turbidity_rate ?? 0)} NTU/min. Oxygen is still OK but may drop soon — keep the aerator ready.`}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Low Oxygen Alert Notice if threshold breached */}
       {dissolvedOxygen < doLo && isLive && (
