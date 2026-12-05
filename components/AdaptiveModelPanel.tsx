@@ -33,7 +33,7 @@ type Insights = {
     feature_importance: Record<string, number>
     training_mean: Record<string, number>
   }
-  pipeline: { turbidity_calibration_divisor: number; do_low_threshold: number }
+  pipeline: { turbidity_display_max?: number; turbidity_model_gain?: number; do_low_threshold: number }
   current: Breakdown
   curves_reference?: string
   curves: {
@@ -136,7 +136,7 @@ export function AdaptiveModelPanel() {
 
   // What-if
   const [wTemp, setWTemp] = useState(28)
-  const [wTurb, setWTurb] = useState(100)
+  const [wTurb, setWTurb] = useState(10)
   const [wRes, setWRes] = useState<Breakdown | null>(null)
 
   const load = useCallback(async () => {
@@ -261,7 +261,7 @@ export function AdaptiveModelPanel() {
               <span className="text-[#ea580c] font-bold">Temperature {impTemp}%</span>
             </p>
           </div>
-          <p>Turbidity calibration: <b className="text-[#153b35]">sensor NTU ÷ {ins?.pipeline.turbidity_calibration_divisor ?? '--'}</b></p>
+          <p>Turbidity scale: <b className="text-[#153b35]">0–{ins?.pipeline.turbidity_display_max ?? 80} NTU</b> (model input ×{ins?.pipeline.turbidity_model_gain ?? 5})</p>
         </div>
       </div>
 
@@ -295,7 +295,7 @@ export function AdaptiveModelPanel() {
             <MiniChart
               points={ins.curves.do_vs_turbidity}
               series={[{ key: 'y', color: '#2563eb', label: 'Predicted DO' }]}
-              xLabel="sensor NTU"
+              xLabel="NTU (0–80)"
               threshold={doLo}
             />
           </div>
@@ -315,7 +315,7 @@ export function AdaptiveModelPanel() {
           </label>
           <label className="mt-2 block text-xs text-[#b8d4c8]">
             Turbidity: <b className="text-white">{wTurb} NTU</b>
-            <input type="range" min={0} max={1000} step={10} value={wTurb} onChange={(e) => setWTurb(+e.target.value)}
+            <input type="range" min={0} max={80} step={1} value={wTurb} onChange={(e) => setWTurb(+e.target.value)}
               className="mt-1 w-full accent-[#d5f36d]" />
           </label>
           <div className="mt-4 flex items-end justify-between">
